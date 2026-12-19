@@ -1,75 +1,162 @@
-*kaizen.txt* Continous improvement in NeoVim
-                           _  __     _               
-                          | |/ /__ _(_)_______ _ __  
-                          | ' // _` | |_  / _ \ '_ \ 
+*kaizen.txt*  Continuous improvement for your Neovim keystrokes
+
+                           _  __     _
+                          | |/ /__ _(_)_______ _ __
+                          | ' // _` | |_  / _ \ '_ \
                           | . \ (_| | |/ /  __/ | | |
                           |_|\_\__,_|_/___\___|_| |_|
 
-               A simple NeoVim plugin for continous improvement
+==============================================================================
+CONTENTS                                                     *kaizen-contents*
+
+    1. Introduction ......................... |kaizen-introduction|
+    2. Default patterns ..................... |kaizen-patterns|
+    3. Commands ............................. |kaizen-commands|
+    4. Configuration ........................ |kaizen-configuration|
+    5. Lua API .............................. |kaizen-api|
+    6. License .............................. |kaizen-license|
+    7. Contributing ......................... |kaizen-contributing|
 
 ==============================================================================
-CONTENTS                                                    *kaizen-contents*
+1. Introduction                                          *kaizen-introduction*
 
-    1. Usage ........................... |KaizenUsage|
-    2. License ......................... |KaizenLicense|
-    3. Bugs ............................ |KaizenBugs|
-    4. Contributing .................... |KaizenContributing|
-    5. Changelog ....................... |KaizenChangelog|
+vim-kaizen watches the keys you type in Normal, Visual and Operator-pending
+mode. When you use a key sequence for which a shorter or more idiomatic
+alternative exists, it shows a hint, e.g. typing `dwi` suggests `cw`.
 
-==============================================================================
-1. Usage                                                        *KaizenUsage*
+Only keys you actually type are considered: keys produced by mappings,
+macros or Neovim itself (`s` is executed internally as `cl`) never trigger a
+hint. Keys typed in special buffers ('buftype' is not empty) or in one of the
+excluded filetypes are ignored.
 
-This plugin in keeps track of your key presses and reminds of alternative and
-better ways of editing.
-
-This is a list of default key presses for which the plugin shows alternatives:
-
-| Command  | Alternative | Command | Alternative |
-| -------- | ----------- | --------| ----------- | 
-| d$       | D           | d2wi    | c2w         |
-| y$       | Y           | d3wi    | c3w         |
-| ggVG     | yg          | ⬅️       | h           |
-| cc       | S           | ➡️       | l           |
-| xi       | s           | ⬆️       | k           |
-| cl       | s           | ⬇️       | j           |
-| dwi      | cw          | $a      | A           |
-| dsi      | cs          | ^o      | o           |
-| dpi      | cp          | ^i      | I           |
-| $a       | A           | ^j      | +           |
-| ^k       | -           | jjj     | 3j          |
-| kkk      | 3k          | ~~~     | 3~          |
-
-After installation, the plugin is enabled by default. The user can call the
-following functions:
-
-- `:VimKaizenToggle` allows the user enable or disable the plugin
-- `:VimKaizenClear` clears all default patterns
-- `:VimKaizenAdd pat alt` adds user-defined pattern "pat" and suggestion "alt"
+Requires Neovim 0.10 or newer. The plugin is enabled once it is installed;
+calling |kaizen.setup()| is optional.
 
 ==============================================================================
-2. License                                                    *KaizenLicense*
+2. Default patterns                                          *kaizen-patterns*
 
-Kaizen is published under the MIT license.
+    You typed     Instead ~
+    d$            D
+    c$            C
+    y$            Y
+    cc            S
+    xi, cl        s
+    dwi           cw
+    d2wi, d3wi    c2w, c3w
+    diwi          ciw
+    bdw           daw
+    bcw           ciw
+    $a            A
+    ^i            I
+    ^o            o
+    j^            +
+    k^            -
+    jjj, kkk      3j, 3k
+    hhh           3h, b, or F{char}
+    lll           3l, w, or f{char}
+    ~~~           3~ or g~iw
+    ggVGy         ggyG or :%y
+    ggVGd         ggdG or :%d
+    ggVG=         gg=G
+    Vy            yy
+    Vd            dd
+    <Left>        h
+    <Down>        j
+    <Up>          k
+    <Right>       l
+
+Patterns use the key notation of |keytrans()|, e.g. `<C-w>` or `<Space>`.
 
 ==============================================================================
-3. Bugs                                                          *KaizenBugs*
+3. Commands                                                  *kaizen-commands*
 
-If you find a bug feel free to post it on the issue tracker:
-http://github.com/mo42/vim-kaizen/issues/
+                                                            *:VimKaizenEnable*
+:VimKaizenEnable        Enable hints.
+
+                                                           *:VimKaizenDisable*
+:VimKaizenDisable       Disable hints.
+
+                                                            *:VimKaizenToggle*
+:VimKaizenToggle        Toggle hints.
+
+                                                               *:VimKaizenAdd*
+:VimKaizenAdd {keys} {suggestion}
+                        Add a pattern. The suggestion may contain spaces: >vim
+                            :VimKaizenAdd wwww 4w or W
+<
+                                                            *:VimKaizenRemove*
+:VimKaizenRemove {keys}  Remove a pattern.
+
+                                                             *:VimKaizenClear*
+:VimKaizenClear         Remove all patterns, including the defaults.
+
+                                                              *:VimKaizenList*
+:VimKaizenList          List all active patterns.
 
 ==============================================================================
-4. Contributing                                          *KaizenContributing*
+4. Configuration                                        *kaizen-configuration*
 
-Contributions are encouraged!
+                                                              *kaizen.setup()*
+Call `require('kaizen').setup()` with the options you want to change. These
+are the defaults: >lua
 
-GitHub: https://github.com/mo42/vim-kaizen/
+    require('kaizen').setup({
+      -- Start with hints enabled.
+      enabled = true,
+      -- How to show a hint: 'float', 'notify', or a function that
+      -- receives (pattern, suggestion).
+      style = 'float',
+      -- Border of the floating window, see |nvim_open_win()|.
+      border = 'rounded',
+      -- Load the built-in patterns.
+      default_patterns = true,
+      -- Extra patterns, merged over the defaults. Set a value to `false`
+      -- to disable a built-in pattern.
+      patterns = {},
+      -- Filetypes in which keys are not tracked.
+      excluded_filetypes = {
+        'netrw', 'NvimTree', 'neo-tree', 'oil', 'lazy', 'mason', 'fugitive',
+      },
+    })
+<
+Example: >lua
+
+    require('kaizen').setup({
+      style = 'notify',
+      patterns = {
+        ['<C-w>j<C-w>k'] = '<C-w>p',
+        lll = false,          -- disable a default
+      },
+    })
+<
+With the "float" style, the hint opens in a focused floating window that is
+closed with `q`, <Esc> or <CR>. If the pattern left you in Insert mode (like
+`dwi`), Insert mode is stopped so the hint can be read.
 
 ==============================================================================
-5. Changelog                                                *KaizenChangelog*
+5. Lua API                                                        *kaizen-api*
 
-v0.0.1
-    * Initial release
-v0.0.2
-    * User function for user-defined patterns
+All functions live in `require('kaizen')`.
+
+    setup({opts})              Configure the plugin, see |kaizen.setup()|.
+    enable()                   Enable hints.
+    disable()                  Disable hints.
+    toggle()                   Toggle hints; returns the new state.
+    is_enabled()               Whether hints are enabled.
+    add({keys}, {suggestion})  Add or replace a pattern.
+    remove({keys})             Remove a pattern; returns whether it existed.
+    clear()                    Remove all patterns.
+    list()                     Table of active patterns.
 
 ==============================================================================
+6. License                                                    *kaizen-license*
+
+vim-kaizen is released under the MIT license.
+
+==============================================================================
+7. Contributing                                          *kaizen-contributing*
+
+Bug reports and pull requests are welcome:
+https://github.com/mo42/vim-kaizen
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
